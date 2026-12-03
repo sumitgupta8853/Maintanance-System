@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Ticket from '../Models/Ticket.js';
 import TicketHistory from '../Models/TicketHistory.js';
 import TicketComment from '../Models/TicketComment.js';
@@ -390,9 +391,35 @@ const TEAM_MEMBER_ALLOWED_TRANSITIONS = {
   reopened: ['in_progress', 'assigned']
 };
 
+const HISTORY_REF_FIELDS = {
+  assignedTo: { model: User, displayField: 'name' },
+  createdBy: { model: User, displayField: 'name' },
+  assignedBy: { model: User, displayField: 'name' },
+  departmentId: { model: Department, displayField: 'name' },
+};
+
+async function resolveHistoryValue(field, value) {
+  if (value === null || value === undefined) return value;
+  if (Array.isArray(value)) {
+    return Promise.all(value.map((v) => resolveHistoryValue(field, v)));
+  }
+  if (!mongoose.Types.ObjectId.isValid(String(value))) return value;
+  const ref = HISTORY_REF_FIELDS[field];
+  if (!ref) return value;
+  try {
+    const doc = await ref.model.findById(value).lean();
+    if (doc && doc[ref.displayField] != null) return String(doc[ref.displayField]);
+  } catch (err) {
+    logger.warn('History value resolution failed for field ' + field + ': ' + err.message);
+  }
+  return value;
+}
+
 async function recordFieldChange(ticketId, field, oldValue, newValue, changedBy, note) {
   try {
-    await TicketHistory.create({ ticketId, type: 'field', field, oldValue, newValue, note, changedBy });
+    const resolvedOld = await resolveHistoryValue(field, oldValue);
+    const resolvedNew = await resolveHistoryValue(field, newValue);
+    await TicketHistory.create({ ticketId, type: 'field', field, oldValue: resolvedOld, newValue: resolvedNew, note, changedBy });
   } catch (err) {
     logger.error('Ticket history field write failed:', err.message);
   }
