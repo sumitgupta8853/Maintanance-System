@@ -179,7 +179,7 @@ const cfg = () => ({
     ? 30 : Number(process.env.MONITORING_CACHE_SECONDS) || 0) * 1000,
 });
 
-const OVERVIEW_QUERY = ["station_id", "stationId", "severity", "category", "online", "limit", "offset"];
+const OVERVIEW_QUERY = ["station_id", "stationId", "severity", "category", "online", "search", "limit", "offset"];
 const SUMMARY_QUERY = ["station_id", "stationId"];
 const LOGS_QUERY = ["page", "limit", "type", "startDate", "endDate", "search", "connectorId", "transactionId", "status", "errorCode"];
 const COMMAND_PASSTHROUGH = [400, 404, 409, 422]; // hub messages the engineer should see

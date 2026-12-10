@@ -127,6 +127,49 @@ const ticketSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
+    // SLA duration selected at assignment (12, 24, or 48 hours)
+    slaDuration: {
+      type: Number,
+      enum: [1,2,3],
+      default: null
+    },
+    // Absolute SLA deadline timestamp
+    slaDeadline: {
+      type: Date,
+      default: null
+    },
+    // When the SLA countdown started (at assignment)
+    slaStartedAt: {
+      type: Date,
+      default: null
+    },
+    // Flag to prevent duplicate breach processing
+    slaBreached: {
+      type: Boolean,
+      default: false
+    },
+    // Flag to prevent duplicate breach notifications
+    slaBreachNotified: {
+      type: Boolean,
+      default: false
+    },
+    // Number of times the SLA has been extended
+    slaExtensionCount: {
+      type: Number,
+      default: 0
+    },
+
+    priority: {
+      type: String,
+      enum: ['low', 'medium', 'high', 'urgent'],
+      default: 'medium'
+    },
+    // Priority before the SLA breach set it to 'urgent'. Restored when an extension is approved.
+    preBreachPriority: {
+      type: String,
+      enum: ['low', 'medium', 'high', 'urgent', null],
+      default: null
+    },
     // set by the charger health job when the charger is healthy again (ticket still open); cleared if it goes bad again
     recoveredAt: {
       type: Date,
@@ -149,7 +192,7 @@ ticketSchema.index({ departmentId: 1, status: 1 });
 ticketSchema.index({ assignedTo: 1, status: 1 });
 ticketSchema.index({ createdBy: 1 });
 ticketSchema.index({ createdAt: 1 });
-
+ticketSchema.index({ slaBreached: 1, slaDeadline: 1, status: 1 });
 // Additional indexes for common query patterns
 ticketSchema.index({ priority: 1, status: 1 });
 ticketSchema.index({ escalatedAt: 1 });

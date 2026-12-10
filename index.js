@@ -10,6 +10,7 @@ import { initRabbitMQ } from './middlewares/publisher.js';
 import { startNotificationConsumer } from './utils/notificationConsumer.js';
 import { startAuditWorker } from './utils/auditWorker.js';
 import { startEscalationWorker } from './workers/escalationWorker.js';
+import { startSlaMonitorWorker } from './workers/slaMonitorWorker.js';
 
 // General API rate limiter: 100 requests per 15 minutes per IP
 // export const apiLimiter = rateLimit({
@@ -147,6 +148,7 @@ connectDB().then(() => {
   startNotificationConsumer();
   startAuditWorker();
   startEscalationWorker();
+  startSlaMonitorWorker();
 
   const PORT = process.env.PORT || 6500;
   app.listen(PORT, () => {

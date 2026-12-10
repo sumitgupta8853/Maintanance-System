@@ -297,6 +297,22 @@ function ticketPayload(ticket, eventType, actorName = 'System') {
       title: 'Ticket Closed',
       body: `Ticket #${ticket.ticketNumber} (${ticket.subject}) has been closed`,
     },
+    ticket_sla_breach: {
+      title: 'SLA Breach Alert',
+      body: `Ticket #${ticket.ticketNumber} (${ticket.subject}) has breached its SLA deadline`,
+    },
+    ticket_extension_requested: {
+      title: 'Extension Requested',
+      body: `Engineer requested additional time for Ticket #${ticket.ticketNumber} (${ticket.subject})`,
+    },
+    ticket_extension_approved: {
+      title: 'Extension Approved',
+      body: `SLA extension approved for Ticket #${ticket.ticketNumber} (${ticket.subject})`,
+    },
+    ticket_extension_rejected: {
+      title: 'Extension Rejected',
+      body: `SLA extension rejected for Ticket #${ticket.ticketNumber} (${ticket.subject})`,
+    },
   };
 
   return {
@@ -388,6 +404,29 @@ async function resolveNotifyUsers(ticket, eventType, actorId, userModel = User) 
         for (const id of deptUsers) notify.add(id);
       }
       if (actorId) notify.delete(actorId.toString()); // don't notify the actor
+      break;
+
+    case 'ticket_sla_breach':
+      // Notify the assigned engineer and department managers about SLA breach
+      if (ticket.assignedTo) notify.add(ticket.assignedTo.toString());
+      if (ticket.departmentId) {
+        const deptUsers = await getDepartmentNotifyUsers(ticket.departmentId, userModel);
+        for (const id of deptUsers) notify.add(id);
+      }
+      break;
+
+    case 'ticket_extension_requested':
+      // Notify department managers (TM/CSM/Admin) about the extension request
+      if (ticket.departmentId) {
+        const deptUsers = await getDepartmentNotifyUsers(ticket.departmentId, userModel);
+        for (const id of deptUsers) notify.add(id);
+      }
+      break;
+
+    case 'ticket_extension_approved':
+    case 'ticket_extension_rejected':
+      // Notify the assigned engineer about the extension decision
+      if (ticket.assignedTo) notify.add(ticket.assignedTo.toString());
       break;
   }
 

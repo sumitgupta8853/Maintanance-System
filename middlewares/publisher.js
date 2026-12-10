@@ -55,6 +55,15 @@ export const initRabbitMQ = async () => {
 
     await channel.bindQueue('escalation_queue', 'ticket_events', 'ticket:escalated');
 
+    // ============= SLA BREACH QUEUE =============
+    await channel.assertQueue('sla_breach_queue', {
+      durable: true,
+      maxLength: 200,
+      deadLetterExchange: 'ticket_dlx'
+    });
+
+    await channel.bindQueue('sla_breach_queue', 'ticket_events', 'ticket:sla_breach');
+
     // ============= DLQ =============
     await channel.assertQueue('notification_dlq', {
       durable: true

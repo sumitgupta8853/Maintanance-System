@@ -733,7 +733,7 @@ async function noteRecoveries(cfg, openDocs, byId, result) {
         await TicketComment.create({ ticketId: d._id, author: d.createdBy, comment: RECOVERY_NOTE, isInternalNote: true });
         result.noted.push(m[1]);
       }
-      await Ticket.updateOne({ _id: d._id }, { $set: { recoveredAt: new Date() } }, { timestamps: false });
+      await Ticket.updateOne({ _id: d._id }, { $set: { recoveredAt: new Date(), status: 'resolved', resolutionType: 'fully_repaired' } }, { timestamps: false });
       n++;
     } catch (e) {
       logger.error({ component: "HealthMonitor" }, `recovery update for ${m[1]} failed: ${e.message}`);

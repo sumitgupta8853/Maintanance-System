@@ -13,7 +13,11 @@ import {
   getTicketHistory,
   getTicketComments,
   addTicketComment,
-  closeTicket
+  closeTicket,
+  requestSLAExtension,
+  reviewSLAExtension,
+  listSLAExtensionRequests,
+
 } from '../controller/ticket.controller.js';
 
 import { authenticate, requirePermission } from '../middlewares/auth.js';
@@ -64,5 +68,19 @@ router.post('/:id/comments', requirePermission('ticket:comment'), addTicketComme
 
 // POST /:id/close - close a resolved ticket
 router.post('/:id/close', requirePermission('ticket:close'), closeTicket);
+
+// POST /:id/request-extension - request SLA extension (assigned engineer only)
+router.post('/:ticketId/request-extension', requirePermission('ticket:update_status'), requestSLAExtension);
+
+// POST /:ticketId/review-extension - approve/reject extension (TM, CSM, Admin)
+router.post('/:ticketId/review-extension', requirePermission('ticket:assign'), reviewSLAExtension);
+
+// GET /:ticketId/sla-extensions - approved extensions with deadline changes
+
+
+// GET /:ticketId/extension-requests - list extension requests for a ticket
+router.get('/:ticketId/extension-requests', requirePermission('ticket:view'), listSLAExtensionRequests);
+
+// GET /sla/summary - counts for the caller's scope
 
 export default router;
