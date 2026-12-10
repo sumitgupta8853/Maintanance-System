@@ -79,7 +79,7 @@ try {
         name: "service_engineer",
         description: "Service Engineer",
         permissions: [
-            "ticket:view_assigned", "ticket:update_status", "ticket:close",
+            "ticket:view_assigned", "ticket:update_status",
             "ticket:view", "ticket:comment", "ticket:create", "ticket:edit",
             "ticket:third_party_issue", "ticket:request_assign",
         ],

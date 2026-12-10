@@ -553,12 +553,8 @@ export const closeTicket = async (req, res, next) => {
         // all-department access: allowed (ticket is already resolved)
       } else if (roleName === 'technical_manager') {
         if (!ticketInScope(user, ticket)) return res.status(404).json({ message: 'Ticket not found' });
-      } else if (roleName === 'service_engineer') {
-        if (ticket.assignedTo?.toString() !== user._id.toString()) {
-          return res.status(403).json({ message: 'You must be the assigned engineer to close this ticket' });
-        }
       } else {
-        return res.status(403).json({ message: 'Only technical_manager or assigned service_engineer can close this ticket' });
+        return res.status(403).json({ message: 'Only admin, technical manager or customer support manager can close this ticket' });
       }
     }
     ticket.status = 'closed';
