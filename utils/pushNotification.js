@@ -1,6 +1,7 @@
 import { logger } from './logger.js';
 import DeviceToken from '../Models/DeviceToken.js';
 import User from '../Models/User.js';
+import { canViewInternalNotes } from './ticketAccess.js';
 
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -293,6 +294,10 @@ function ticketPayload(ticket, eventType, actorName = 'System') {
       title: 'New Comment on Ticket',
       body: `New comment on ticket #${ticket.ticketNumber} (${ticket.subject})`,
     },
+    ticket_internal_note: {
+      title: 'New Internal Note on Ticket',
+      body: `New internal note on ticket #${ticket.ticketNumber} (${ticket.subject})`,
+    },
     ticket_closed: {
       title: 'Ticket Closed',
       body: `Ticket #${ticket.ticketNumber} (${ticket.subject}) has been closed`,
@@ -393,6 +398,21 @@ async function resolveNotifyUsers(ticket, eventType, actorId, userModel = User) 
       if (ticket.assignedTo) notify.add(ticket.assignedTo.toString());
       if (actorId) notify.delete(actorId.toString()); // don't notify the commenter
       break;
+
+    case 'ticket_internal_note': {
+      // Same people as a comment, but only those allowed to read internal notes
+      const ids = [ticket.createdBy, ticket.assignedTo]
+        .filter(Boolean)
+        .map((id) => id.toString())
+        .filter((id) => id !== actorId?.toString());
+      if (ids.length) {
+        const users = await userModel.find({ _id: { $in: ids }, isActive: true }).populate('role');
+        for (const u of users) {
+          if (canViewInternalNotes(u)) notify.add(u._id.toString());
+        }
+      }
+      break;
+    }
 
     case 'ticket_closed':
       if (ticket.createdBy) notify.add(ticket.createdBy.toString());

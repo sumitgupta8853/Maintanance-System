@@ -50,6 +50,13 @@ export function hasAllAccess(user) {
   return permissions.includes('*') || permissions.includes('ticket:all_departments');
 }
 
+// Internal notes are only for admin ('*'), technical managers and customer support managers.
+export function canViewInternalNotes(user) {
+  const permissions = user?.role?.permissions || [];
+  const roleName = user?.role?.name;
+  return permissions.includes('*') || ['technical_manager', 'customer_support_manager'].includes(roleName);
+}
+
 export function ticketAccessFilter(user) {
   if (!user) return { _id: null };
 

@@ -6,7 +6,7 @@ import User from '../Models/User.js';
 import Department from '../Models/Department.js';
 import SLAExtensionRequest from '../Models/SLAExtensionRequest.js';
 import SLAExtensionHistory from '../Models/SLAExtensionHistory.js';
-import { ticketAccessFilter, ticketInScope, canViewNearbyAutoTicket } from '../utils/ticketAccess.js';
+import { ticketAccessFilter, ticketInScope, canViewNearbyAutoTicket, canViewInternalNotes } from '../utils/ticketAccess.js';
 import { auditLog } from '../utils/audit.js';
 import { logger } from '../utils/logger.js';
 import { notifyTicketEvent } from '../utils/pushNotification.js';
@@ -505,7 +505,9 @@ export const getTicketComments = async (req, res, next) => {
     const ticket = await Ticket.findById(req.params.id);
     if (!ticket) return res.status(404).json({ message: 'Ticket not found' });
     if (!ticketInScope(user, ticket) && !canViewNearbyAutoTicket(user, ticket)) return res.status(404).json({ message: 'Ticket not found' });
-    const comments = await TicketComment.find({ ticketId: req.params.id }).populate('author', 'name email').sort({ createdAt: 1 });
+    const filter = { ticketId: req.params.id };
+    if (!canViewInternalNotes(user)) filter.isInternalNote = { $ne: true };
+    const comments = await TicketComment.find(filter).populate('author', 'name email').sort({ createdAt: 1 });
     return res.json(comments);
   } catch (err) { next(err); }
 };
@@ -518,10 +520,11 @@ export const addTicketComment = async (req, res, next) => {
     const ticket = await Ticket.findById(req.params.id);
     if (!ticket) return res.status(404).json({ message: 'Ticket not found' });
     if (!ticketInScope(user, ticket)) return res.status(404).json({ message: 'Ticket not found' });
+    if (isInternalNote === true && !canViewInternalNotes(user)) return res.status(403).json({ message: 'Forbidden: you cannot add internal notes' });
     const newComment = await TicketComment.create({ ticketId: req.params.id, author: user._id, comment: comment.trim(), isInternalNote: isInternalNote === true });
     await newComment.populate('author', 'name email');
     await auditLog({ actor: user._id, action: 'ticket:comment', target: ticket, targetType: 'Ticket', targetId: ticket._id, outcome: 'success', details: { ticketNumber: ticket.ticketNumber, isInternalNote: newComment.isInternalNote }, req });
-    await notifyTicketEvent(ticket, 'ticket_commented', user._id);
+    await notifyTicketEvent(ticket, newComment.isInternalNote ? 'ticket_internal_note' : 'ticket_commented', user._id);
 
     await publish('ticket:commented', {
       ticketId: ticket._id,
