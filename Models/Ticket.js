@@ -131,7 +131,7 @@ const ticketSchema = new mongoose.Schema(
     slaDuration: {
       type: Number,
       min: 1,
-      max: 24,
+      max: 72,
       default: null
     },
     // Absolute SLA deadline timestamp

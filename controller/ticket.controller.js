@@ -12,8 +12,8 @@ import { logger } from '../utils/logger.js';
 import { notifyTicketEvent } from '../utils/pushNotification.js';
 import { publish } from '../middlewares/publisher.js';
 
-const MAX_SLA_DURATION_HOURS = 24;
-const MAX_EXTENSION_HOURS = 24;
+const MAX_SLA_DURATION_HOURS = 72;
+const MAX_EXTENSION_HOURS = 72;
 const CLOSED_STATUSES = ['resolved', 'closed'];
 const HOUR_MS = 60 * 60 * 1000;
 
