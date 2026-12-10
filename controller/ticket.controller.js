@@ -15,8 +15,7 @@ import { publish } from '../middlewares/publisher.js';
 const MAX_SLA_DURATION_HOURS = 24;
 const MAX_EXTENSION_HOURS = 24;
 const CLOSED_STATUSES = ['resolved', 'closed'];
-const HOUR_MS = 60 * 1000;
-console.log('HOUR_MS =', HOUR_MS);
+const HOUR_MS = 60 * 60 * 1000;
 
 // Admin ('*') and any role with 'ticket:all_departments' can act on tickets in every department.
 const hasAllAccess = (user) => {
