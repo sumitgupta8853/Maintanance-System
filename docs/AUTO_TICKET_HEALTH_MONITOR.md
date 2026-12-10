@@ -73,7 +73,7 @@ Both use the same underlying logic (`createTickets()`), which:
   recoveredAt:     null,
   createdAt:       Date.now(),
   updatedAt:       Date.now()
-}
+}    
 ```
 
 - `ticketNumber` always starts with `AUTO-` (the random suffix avoids collisions).

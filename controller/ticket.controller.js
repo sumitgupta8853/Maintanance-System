@@ -12,8 +12,8 @@ import { logger } from '../utils/logger.js';
 import { notifyTicketEvent } from '../utils/pushNotification.js';
 import { publish } from '../middlewares/publisher.js';
 
-const VALID_SLA_DURATIONS = [1, 2, 3];
-const MAX_EXTENSION_HOURS = 72;
+const MAX_SLA_DURATION_HOURS = 24;
+const MAX_EXTENSION_HOURS = 24;
 const CLOSED_STATUSES = ['resolved', 'closed'];
 const HOUR_MS = 60 * 1000;
 console.log('HOUR_MS =', HOUR_MS);
@@ -258,8 +258,11 @@ export const assignTicket = async (req, res, next) => {
 
     // Validate the SLA duration before changing anything
     const slaDuration = req.body.slaDuration;
-    if (slaDuration !== undefined && !VALID_SLA_DURATIONS.includes(Number(slaDuration))) {
-      return res.status(400).json({ message: 'Invalid slaDuration. Allowed values: 12, 24, 48' });
+    if (slaDuration !== undefined) {
+      const duration = Number(slaDuration);
+      if (!Number.isInteger(duration) || duration < 1 || duration > MAX_SLA_DURATION_HOURS) {
+        return res.status(400).json({ message: `slaDuration must be a whole number from 1 to ${MAX_SLA_DURATION_HOURS}` });
+      }
     }
 
     const ticket = await Ticket.findOne({ _id: req.params.id, ...(allAccess ? {} : { departmentId: user.departmentId }) });
@@ -590,11 +593,8 @@ export const requestSLAExtension = async (req, res, next) => {
     }
 
     const hours = Number(requestedHours);
-    if (!requestedHours || !Number.isFinite(hours) || hours < 1) {
-      return res.status(400).json({ message: 'requestedHours must be a positive number' });
-    }
-    if (hours > MAX_EXTENSION_HOURS) {
-      return res.status(400).json({ message: `requestedHours cannot exceed ${MAX_EXTENSION_HOURS}` });
+    if (!Number.isInteger(hours) || hours < 1 || hours > MAX_EXTENSION_HOURS) {
+      return res.status(400).json({ message: `requestedHours must be a whole number from 1 to ${MAX_EXTENSION_HOURS}` });
     }
 
     if (typeof reason !== 'string' || !reason.trim()) {

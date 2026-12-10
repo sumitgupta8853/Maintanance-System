@@ -127,10 +127,11 @@ const ticketSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
-    // SLA duration selected at assignment (12, 24, or 48 hours)
+    // SLA duration selected at assignment (whole hours, 1 to 24)
     slaDuration: {
       type: Number,
-      enum: [1,2,3],
+      min: 1,
+      max: 24,
       default: null
     },
     // Absolute SLA deadline timestamp
