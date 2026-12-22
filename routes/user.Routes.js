@@ -13,10 +13,12 @@ import {
     authenticate,
     requirePermission,
 } from '../middlewares/auth.js';
+import { writeLimiter } from '../middlewares/rateLimiter.js';
 
 const router = express.Router();
 
 router.use(authenticate);
+router.use(writeLimiter);
 
 // Admin (*) and Technical Manager (users:create) can create users
 router.route('/')

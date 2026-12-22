@@ -174,9 +174,11 @@ export async function nearbyTickets(req, res) {
   }
 }
 
+import { writeLimiter } from "../middlewares/rateLimiter.js";
+
 const router = Router();
 router.get("/nearby", authenticate, nearbyTickets);
 
-router.post("/:ticketId/self-assign", authenticate, selfAssignTicket);
+router.post("/:ticketId/self-assign", authenticate, writeLimiter, selfAssignTicket);
 
 export default router;

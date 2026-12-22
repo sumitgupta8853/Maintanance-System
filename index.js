@@ -1,7 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
 import path from 'path';
 
@@ -12,41 +11,7 @@ import { startAuditWorker } from './utils/auditWorker.js';
 import { startEscalationWorker } from './workers/escalationWorker.js';
 import { startSlaMonitorWorker } from './workers/slaMonitorWorker.js';
 
-// General API rate limiter: 100 requests per 15 minutes per IP
-// export const apiLimiter = rateLimit({
-//   windowMs: 15 * 60 * 1000, // 15 minutes
-//   max: 100, // limit each IP to 100 requests per windowMs
-//   message: {
-//     message: "Too many requests from this IP, please try again after 15 minutes",
-//     code: "RATE_LIMIT_EXCEEDED"
-//   },
-//   standardHeaders: true,
-//   legacyHeaders: false
-// });
-
-// // Auth route rate limiter: 5 attempts per 15 minutes (stricter for login/register)
-// export const authLimiter = rateLimit({
-//   windowMs: 15 * 60 * 1000, // 15 minutes
-//   max: 5, // limit each IP to 5 failed login attempts per windowMs
-//   message: {
-//     message: "Too many failed attempts, please try again after 15 minutes",
-//     code: "AUTH_RATE_LIMIT_EXCEEDED"
-//   },
-//   standardHeaders: true,
-//   legacyHeaders: false
-// });
-
-// // Ticket write rate limiter: 50 requests per 15 minutes (for ticket creation/updates)
-// export const ticketWriteLimiter = rateLimit({
-//   windowMs: 15 * 60 * 1000, // 15 minutes
-//   max: 50, // limit each IP to 50 ticket write operations per windowMs
-//   message: {
-//     message: "Too many ticket operations, please try again after 15 minutes",
-//     code: "TICKET_RATE_LIMIT_EXCEEDED"
-//   },
-//   standardHeaders: true,
-//   legacyHeaders: false
-// });
+import { apiLimiter } from "./middlewares/rateLimiter.js";
 import { connectDB } from "./DB/DB.js";
 import { startHealthMonitor } from "./utils/healthMonitor.js";
 import { logger } from "./utils/logger.js";
@@ -68,6 +33,13 @@ import nearbyTicketRoutes from "./routes/nearbyTickets.Routes.js"
 
 
 const app = express();
+
+// Behind a reverse proxy/load balancer set TRUST_PROXY to the number of proxies (e.g. 1)
+// so req.ip is the real client IP. Leave unset if the app is exposed directly.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isNaN(hops) ? process.env.TRUST_PROXY : hops);
+}
 app.use(express.json());
 app.use(cors({ origin: process.env.CORS_ORIGIN || "*" }));
 
@@ -90,16 +62,13 @@ app.use(
   })
 );
 
-// Apply rate limiting: general 100 req/15min to all API routes
-// app.use("/api/", apiLimiter);
-
-// Stricter auth rate limit: 5 attempts/15min only on auth routes
-// app.use("/api/auth", authLimiter);
-
-// Health check endpoint: no rate limiting (for load balancer)
+// Health check endpoint: defined before the limiter so load balancers are never limited
 app.get("/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
+
+// General rate limit for all API routes (per user, IP if anonymous)
+app.use("/api/", apiLimiter);
 
 app.get("/", (req, res) => {
   res.send("Hello World!");

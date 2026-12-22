@@ -21,11 +21,15 @@ import {
 } from '../controller/ticket.controller.js';
 
 import { authenticate, requirePermission } from '../middlewares/auth.js';
+import { writeLimiter } from '../middlewares/rateLimiter.js';
 
 const router = express.Router();
 
 // All ticket routes require authentication
 router.use(authenticate);
+
+// Limit write requests per user (reads are skipped inside the limiter)
+router.use(writeLimiter);
 
 // IMPORTANT: Route order matters. /manager, /manager/:id, /team, /all must be above /:id
 // so Express does not treat them as ticket IDs.
